@@ -1,0 +1,12 @@
+Using device: cpu
+[sat__p0.96_tau503.8__s0__lr0.001__e10] ep 1/10 loss 0.6675 train 83.60% val 89.58%  (232s)
+[sat__p0.96_tau503.8__s0__lr0.001__e10] ep 2/10 loss 0.3979 train 91.02% val 91.37%  (463s)
+[sat__p0.96_tau503.8__s0__lr0.001__e10] ep 3/10 loss 0.3044 train 93.04% val 92.40%  (707s)
+[sat__p0.96_tau503.8__s0__lr0.001__e10] ep 4/10 loss 0.2564 train 94.06% val 93.60%  (933s)
+[sat__p0.96_tau503.8__s0__lr0.001__e10] ep 5/10 loss 0.2143 train 95.04% val 94.41%  (1163s)
+[sat__p0.96_tau503.8__s0__lr0.001__e10] ep 6/10 loss 0.2038 train 95.35% val 94.54%  (1392s)
+[sat__p0.96_tau503.8__s0__lr0.001__e10] ep 7/10 loss 0.1955 train 95.66% val 95.48%  (1618s)
+[sat__p0.96_tau503.8__s0__lr0.001__e10] ep 8/10 loss 0.1832 train 96.00% val 95.71%  (1849s)
+[sat__p0.96_tau503.8__s0__lr0.001__e10] ep 9/10 loss 0.1625 train 96.38% val 95.58%  (2077s)
+[sat__p0.96_tau503.8__s0__lr0.001__e10] ep 10/10 loss 0.1552 train 96.71% val 95.76%  (2305s)
+[done] sat__p0.96_tau503.8__s0__lr0.001__e10 status=ok final_val=95.76 wall=2313s
