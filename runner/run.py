@@ -63,7 +63,7 @@ def evaluate(model, x, y, bs=500, want_stats=False):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--phase", required=True, choices=["smoke", "G0", "G2", "G3", "tune", "explore", "confirm"])
+    ap.add_argument("--phase", required=True, choices=["smoke", "G0", "G2", "G3", "tune", "explore", "sat", "confirm"])
     ap.add_argument("--arm", required=True, help="arm id or code (used in the file name)")
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--tau-ps", type=float, default=503.8, help="membrane time constant tau_m in ps (dt fixed 100 ps)")
