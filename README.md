@@ -4,10 +4,22 @@ Does the membrane time constant **tau_m** change the accuracy of the ternary MTJ
 (Drexel group, `ternary_mtj/thmtj.py`), and why does accuracy rise and then saturate as the magnetic
 anisotropy of the device grows? The design is pre-registered: read **`protocol/protocol.pdf`** first.
 
-> **Status (26 Nov 2026).** Protocol v0.2 is a draft, not frozen, and no confirmatory run has been made.
+> **Status (27 Nov 2026).** Protocol v0.2 is a draft, not frozen, and no confirmatory run has been made.
 > Gates G0 to G3 are done and the exploratory tau_m sweep (50 ps to 5 ns, 78 runs) is finished.
 > Everything below is **exploratory**: validation accuracy only, one learning rate, fixed thresholds, 10 epochs,
 > 5 seeds per arm (12 for tau_m = 350, 503.8, 800, 2000 ps). It points to hypotheses; it does not confirm any.
+
+## Why this exists: the five tasks from the professor
+
+This repository is the work behind task 1 and part of task 2 (Dr. Dhritiman Bhattacharya, Rowan ECE; collaborators at Drexel build the ternary MTJ spiking neuron).
+
+| # | Task | Where it stands |
+|---|---|---|
+| 1 | Does the membrane time constant tau_m change the network's accuracy? | **Done, exploratory.** Yes below about 800 ps; flat above it (see Main findings). Not confirmed: protocol not frozen, no confirmatory runs. |
+| 2 | Why does ternary-SNN accuracy rise, then saturate, as magnetic anisotropy grows (Joy's result)? | **Partly.** The tau_m sweep reproduces rise-then-saturate and gives a candidate mechanism (leak time lengthens with anisotropy, accuracy stops depending on it above about 800 ps). Linking tau_m to anisotropy rests on the macrospin estimate, not on Joy's data. Needs her accuracy-vs-anisotropy numbers and which device parameters she varied. |
+| 3 | An unfinished sentence from the professor about how "dynamics change for the same device and the ..." | **Waiting on the professor** to finish the sentence. |
+| 4 | Literature survey of magnetism-related spiking networks | **Not started.** |
+| 5 | An SNN model built from the time-constant literature (per-layer or heterogeneous tau, electric-field-tunable tau, fewer neurons if the neuron is reconfigurable) | **Not started.** The sweep gives the baseline to compare against. |
 
 ## Main findings (exploratory)
 
@@ -130,10 +142,34 @@ pairs are skipped. About 45 min per run with 3 workers on an i7-10510U, 8 GB; cl
 `protocol/` protocol source and PDF (v0.2) | `runner/` training, job generation, collection, G1 check |
 `jobs/` job CSVs | `ledger/` one JSON per run and logs | `figures/` plots | `results/` statistics and fit outputs | `physics/` macrospin and mumax3 scripts | `upstream/mtj` pinned upstream code.
 
-## Not done yet
-* Check why accuracy stops depending on tau_m above about 800 ps: layer-1 neurons spike on 93 % of neuron-steps in every arm, so test other thresholds.
-* Stricter replication of G0 (unmodified upstream script, seed 42, 60k training). The runner is the main suspect for the gap, so this is rerun whatever the sweep shows.
-* Gate G1b: mumax3 at Ku1 of 3, 4, 5e5 on a fast GPU.
-* Per-arm learning-rate tuning and more epochs (the 50 ps arm); a T = 50 control and a linear-leak arm (not yet in the runner).
-* Protocol v0.3 (record G0-G3 and sweep results, rule for non-learning seeds), then freeze and confirmatory runs (12 seeds per arm, heavy part on Kaggle).
-* Open questions in protocol Appendix C: which build produced the authors' number; Joy's accuracy-vs-anisotropy data and which device parameters she varied.
+## What is left to do
+
+Ordered by what to do first. "You" is Shuvankar; "laptop" is the machine in `C:\snn\ternary-snn-taum-study`.
+
+### First thing next session (housekeeping)
+1. Commit and push everything: `git add -A`, commit, `git push`. Many files are still uncommitted (README, figures 5-6, results, scripts, `ledger/runs` seeds 5-11). Commit message ends with the two trailer lines the assistant gave you.
+2. Do not leave this README open in VS Code with unsaved edits: it was overwritten by an old buffer three times. Close it without saving if it asks.
+3. Restore the laptop sleep settings (the runs are done): `powercfg /change standby-timeout-ac 30` (adjust to taste).
+
+### Science, in priority order
+1. **Saturation check (cheap, about 6 h for 30 runs).** Layer-1 neurons fire on about 93 % of neuron-steps in every arm, so the "tau_m stops mattering" result may only hold in this near-saturated regime. Run a small set at other thresholds (e.g. positive threshold 0.8 vs 1.2 and 1.6 at 503.8, 800 and 2000 ps, 5 seeds) and see whether the firing rate drops and the knee moves. This decides how far the main finding generalises.
+2. **Stricter G0 replication.** Unmodified upstream script, negative threshold 0.90, seed 42, 60k training images, test accuracy every epoch. Do this whatever the sweep says; the runner is the main suspect for the 0.4 pp gap to the authors' best-epoch number.
+3. **Joy's data (task 2).** Email Joy for the accuracy-vs-anisotropy numbers and which device parameters she varied. Then map each tau_m arm to an anisotropy value (protocol v0.2 mapping) and check that the shape matches.
+4. **Finish task 3.** Ask the professor to complete the sentence about dynamics changing "for the same device and the ...".
+5. **Gate G1b.** Run mumax3 at Ku1 = 3, 4, 5e5 on the lab RTX 3050 machine (untested above 2.5e5). Also check `MTJ_resistance.m` for a suspected factor-of-two error.
+6. **Protocol v0.3.** Record G0-G3 and the sweep results; fix row 6 (alpha x tau_leak range 5.0-5.7 ps); add a rule for non-learning seeds; per-arm learning-rate tuning; power numbers; leak-type switch and T parameter in the runner; a T = 50 control and a linear-leak arm. Then freeze.
+7. **Confirmatory runs after freeze.** 12 seeds per arm, confirm seeds drawn at freeze, heavy part on Kaggle. Test accuracy is read once, final epoch. Nothing above counts as confirmed until this is done.
+8. **Longer training for 50 ps** (it may simply be undertrained at 10 epochs).
+
+### Writing and literature
+9. **Literature survey (task 4):** magnetism-related spiking networks (MTJ, skyrmion and magnetic-domain-wall neurons, spin-orbit-torque LIF devices); one table: device, neuron type, time constant, tuning knob, task, accuracy.
+10. **SNN model from time-constant literature (task 5):** per-layer and heterogeneous tau, electric-field-tunable tau (voltage-controlled magnetic anisotropy), and the neuron-count question: can a reconfigurable neuron cut the neuron count at equal accuracy? Simulation-only for now (mumax+ being explored for the device side). Use the 12-seed sweep as the fixed-tau baseline.
+11. **Email drafts:** one to Joy (data request, item 3) and one to the professor (item 4, plus a short summary of the findings above).
+
+### Open questions
+* Which build produced the authors' published number (README build vs committed code)?
+* Does the knee between 503.8 and 800 ps survive other thresholds and learning rates?
+* Is the 800 ps edge real? It shrank from +0.51 pp (seeds 0-4) to +0.30 pp (fresh seeds 5-11); the confirmatory run settles it.
+
+### Do not touch
+* `E:\PhD\Papers\Journal Paper on SNN` (the existing journal paper) stays unedited.
