@@ -27,7 +27,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 from core_loader import load_core          # noqa: E402
 from data import load_mnist, load_synthetic  # noqa: E402
-from arch import apply_tau_layers             # noqa: E402
+from arch import apply_tau_layers, apply_hidden            # noqa: E402
 
 TEST_PHASES = {"G0": "every_epoch", "confirm": "final_only"}
 
@@ -74,6 +74,7 @@ def main():
     ap.add_argument("--epochs", type=int, default=10)
     ap.add_argument("--batch", type=int, default=64)
     ap.add_argument("--steps", type=int, default=25)
+    ap.add_argument("--hidden", default="", help="hidden layer sizes, e.g. 32,16 (default upstream 128,64)")
     ap.add_argument("--tau-layers", default="", help="per-layer tau_m in ps, e.g. 503.8,1200,5000 (layer 1,2,output); overrides --tau-ps per layer")
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--val-every", type=int, default=1)
@@ -112,6 +113,7 @@ def main():
     torch.manual_seed(a.seed)                              # INIT stream: same seed -> same weights in every arm
     np.random.seed(a.seed)
     model = core.HardMTJSpikingMLP(num_steps=a.steps)
+    hidden = apply_hidden(model, a.hidden)                  # None unless a non-default size is given
     tau_layers = apply_tau_layers(model, a.tau_layers)     # None unless --tau-layers given
     opt = torch.optim.Adam(model.parameters(), lr=a.lr)
     crit = nn.CrossEntropyLoss()
@@ -163,7 +165,7 @@ def main():
         id=run_id, phase=a.phase, arm=a.arm, status=status,
         params=dict(tau_ps=a.tau_ps, beta=math.exp(-100.0 / a.tau_ps) if a.tau_ps > 0 else 0.0,
                     theta_pos=a.theta_pos, theta_neg=a.theta_neg, lr=a.lr, seed=a.seed,
-                    epochs=a.epochs, batch=a.batch, steps=a.steps, shuffle_labels=a.shuffle_labels, tau_layers=tau_layers,
+                    epochs=a.epochs, batch=a.batch, steps=a.steps, shuffle_labels=a.shuffle_labels, tau_layers=tau_layers, hidden=hidden,
                     synthetic=a.synthetic),
         final_val=final_val, final_test=final_test, stats=stats, **res,
         wall_s=time.time() - t0,

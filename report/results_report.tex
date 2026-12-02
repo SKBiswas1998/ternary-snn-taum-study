@@ -1,0 +1,349 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,tabularx}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=3pt}
+\newcommand{\taum}{\tau_m}
+\newcommand{\pp}{\,\text{pp}}
+\definecolor{firm}{HTML}{DDEFD9}
+\definecolor{lead}{HTML}{FFF2CC}
+\definecolor{no}{HTML}{F8D9D4}
+\title{\textbf{Effect of the membrane time constant on a ternary MTJ-inspired spiking network}\\[2pt]
+\large Results to date: validation, sweep, statistics, saturation checks and first architecture experiment}
+\author{Shuvankar Biswas\\ \small Rowan University, Electrical and Computer Engineering\\ \small Repository: \texttt{ternary-snn-taum-study}}
+\date{1 December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}\noindent
+We simulate the ternary magnetic-tunnel-junction (MTJ) inspired spiking network of the Drexel group (784--128--64--10, MNIST) and ask how the membrane time constant $\taum$ changes accuracy. All results below are \emph{exploratory}: validation accuracy only, one learning rate, fixed thresholds, 10 epochs, 5 to 12 seeds per arm, and a protocol that is not yet frozen, so nothing here is confirmed. Accuracy rises steeply with $\taum$ and then stops depending on it: $\taum\le 200$\,ps is clearly worse than the 503.8\,ps reference, a knee lies between 503.8 and 800\,ps (+0.39\,pp, 95\,\% CI +0.13 to +0.64, 12 seeds), and arms from 800\,ps to 5\,ns agree within about 0.1--0.3\,pp. The effect holds in a near-saturated firing regime (layer-1 neurons fire on about 93\,\% of steps), which two threshold experiments could not move. A first test of per-layer time constants found no detectable layer-order effect on static MNIST. Section~\ref{sec:grades} grades every claim by strength of evidence.
+\end{abstract}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\newpage
+
+%-------------------------------------------------------------------
+\section{Summary of findings}
+\label{sec:grades}
+Evidence grades: \colorbox{firm}{\strut\ firm\ } established by the checks and statistics below within this simulation; \colorbox{lead}{\strut\ lead\ } supported but small, with stated caveats; \colorbox{no}{\strut\ not established\ } not tested or not supported.
+
+\begin{center}\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}p{1.45cm}X@{}}
+\toprule
+\textbf{Grade} & \textbf{Statement}\\\midrule
+\cellcolor{firm}firm & The pipeline is sound: runs are bit-deterministic, shuffled labels give chance (mean 10.25\,\%), a separate 10-seed run agrees with the sweep (95.20 $\pm$ 0.22\,\% vs 95.02\,\%, Welch $p=0.44$), and the neuron code matches the closed-form equations to machine precision.\\
+\cellcolor{firm}firm & Short $\taum$ hurts: $\taum\le200$\,ps is below the 503.8\,ps reference in every seed (50\,ps: $-13.4$\,pp, 100\,ps: $-2.5$\,pp, 200\,ps: $-0.8$\,pp).\\
+\cellcolor{firm}firm & Long $\taum$ stops mattering: 800\,ps, 2\,ns, 3\,ns and 5\,ns agree within about 0.1--0.3\,pp; 800 vs 2000\,ps is equivalent within $\pm0.3$\,pp (12 seeds).\\
+\cellcolor{firm}firm & The membrane potential is clamped at $\pm0.999$, so any threshold $\ge1.0$ never fires. The repository's negative threshold of 1.6 is therefore unreachable, which explains why the committed code mostly fails to learn.\\
+\cellcolor{firm}firm & Layer-1 firing after training is 0.88--0.93 for every threshold setting that trains (0.8/0.9, 0.88/0.99, 0.96/0.9); the network is near saturation in every arm we can train.\\
+\cellcolor{lead}lead & A knee between 503.8 and 800\,ps: $+0.39$\,pp (12 seeds, Holm $p=0.020$). It shrank on fresh seeds ($+0.30$ vs $+0.51$\,pp), so the size is uncertain.\\
+\cellcolor{lead}lead & Empirical curve $\text{acc}=A-B(\Delta t/\taum)^p$ with $p\approx1.6$ describes the arm means (87\,\% of variance); a description, not a law; poor below 100\,ps.\\
+\cellcolor{lead}lead & Raising only the positive threshold to 0.96 looked 0.3--0.7\,pp better with the plateau intact (3 seeds, CI includes zero).\\
+\cellcolor{lead}lead & Each layered-$\tau$ arm behaves like the uniform arm of its first layer (up vs uniform 5000: $-0.49$\,pp, uncorrected $p=0.062$).\\
+\cellcolor{no}not est. & Any layer-order or heterogeneity benefit in general; any benefit on temporal tasks; anything beyond MNIST and this network.\\
+\cellcolor{no}not est. & That anisotropy acts on accuracy through $\taum$ (needs Joy's accuracy-versus-anisotropy data and the device parameters she varied).\\
+\cellcolor{no}not est. & Replication of the authors' best-epoch accuracy: 95.45 vs 95.89\,\% misses the pre-set $\pm0.3$\,pp rule.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%-------------------------------------------------------------------
+\section{Setup}
+\textbf{Model.} Upstream \texttt{ternary\_mtj/thmtj.py}, used verbatim: a spiking MLP 784--128--64--10 with ternary hard-MTJ leaky integrate-and-fire neurons (spikes $-1,0,+1$), $T=25$ steps, time step $\Delta t=100$\,ps, leak factor $\beta=e^{-\Delta t/\taum}$, reference $\taum=503.8$\,ps. Thresholds $\theta_+=0.8$, $\theta_-=0.9$ (the README build; the committed code has $\theta_-=1.6$). Adam, learning rate $10^{-3}$, batch 64, 10 epochs, gradient clipping at 1.0. Our runner only overrides $\taum$ and the thresholds before the network is built.
+
+\textbf{Data.} MNIST with a fixed stratified split of 50\,000 training and 10\,000 validation images. A single validation score has binomial noise of 0.22\,pp, shared by all arms and therefore cancelling in paired differences. Test accuracy is computed only in the replication phase (G0).
+
+\textbf{Design.} The same seed gives the same initial weights and data order in every arm (paired design). In practice the seed effect is shared only weakly between arms (mean correlation 0.14--0.19), so pairing helps little. Seed ranges are reserved by purpose: sweep and G0 0--4 (extended to 5--11 for four arms), G3 100--109, tuning 200--201.
+
+\textbf{Physics link.} For the MTJ neuron the leak time scales as $\tau_\text{leak}\propto 1/\bigl(\alpha(1-K_{u1}/K_c)\bigr)$ with $K_c\approx5.6\times10^5$\,J/m$^3$ (macrospin estimate): damping $\alpha$ sets $\taum\le503.8$\,ps, and anisotropy only lengthens it above that. The mapping from sweep arm to anisotropy therefore rests on this estimate, not yet on measured data.
+
+\textbf{Status.} Protocol v0.2 is a draft and no confirmatory run exists. Every number below is exploratory.
+
+%-------------------------------------------------------------------
+\section{Checks that came first}
+\begin{table}[H]\centering\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}p{3.3cm}X@{}}
+\toprule\textbf{Check} & \textbf{Result}\\\midrule
+G0 replication, README build & Final-epoch test accuracy 95.27\,\% vs the authors' 95.22\,\%. Best-epoch 95.45\,\% vs 95.89\,\%: a miss on the pre-set $\pm0.3$\,pp rule; kept as ``not passed'' until a stricter test (unmodified script, 60k training images, seed 42) is run.\\
+G0, committed code ($\theta_-=1.6$) & Mostly fails to learn: 65\,\% final test accuracy, 1 of 5 seeds learned, no negative spikes. Cause: 1.6 exceeds the membrane clamp of 0.999 (Section~\ref{sec:sat}).\\
+G1 neuron unit test & \texttt{leak()} and \texttt{integrate()} match Joy's closed forms to machine precision; $\tau_r(J)$ within 1--3\,\% of her fits; free-decay $\tau$ fits 523\,ps (repository uses 503.8\,ps); $\alpha\,\tau_\text{leak}$ is 5.0--5.7\,ps.\\
+G2 shuffled labels & 9.2--11.5\,\% in all 6 runs (mean 10.25\,\%): chance, no label leakage.\\
+G3 seed noise (503.8\,ps, 10 seeds) & 95.20 $\pm$ 0.22\,\%, no failed seeds, pooled sd about 0.31\,pp; agrees with the sweep reference (Welch $p=0.44$). The 503.8\,ps sweep arm is bit-identical to G0 for the same seeds.\\
+\bottomrule\end{tabularx}
+\caption{Validity checks.}
+\end{table}
+
+%-------------------------------------------------------------------
+\section{The \texorpdfstring{$\taum$}{tau\_m} sweep}
+Ten arms from 50\,ps to 5\,ns; 5 seeds each, extended to 12 seeds for 350, 503.8, 800 and 2000\,ps because they decide the knee and the plateau.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule $\taum$ (ps) & seeds & validation acc.\ (\%) & sd & gain over 503.8\,ps (pp)\\\midrule
+50 & 5 & 81.65 & 5.26 & $-13.37$\\
+100 & 5 & 92.49 & 1.28 & $-2.54$\\
+200 & 5 & 94.19 & 0.29 & $-0.84$\\
+350 & 12 & 94.97 & 0.28 & $-0.06$\\
+503.8 & 12 & 95.03 & 0.36 & reference\\
+800 & 12 & 95.42 & 0.21 & $+0.39$\\
+1200 & 5 & 95.29 & 0.20 & $+0.26$\\
+2000 & 12 & 95.51 & 0.29 & $+0.48$\\
+3000 & 5 & 95.42 & 0.42 & $+0.39$\\
+5000 & 5 & 95.43 & 0.30 & $+0.40$\\
+\bottomrule\end{tabular}
+\caption{Final-epoch validation accuracy per arm. Gains are mean same-seed differences from the 503.8\,ps arm.}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\linewidth]{figures/fig1_accuracy_vs_tau.png}
+\caption{Accuracy against $\taum$ (log axis). One dot per seed; accuracy rises steeply, then levels off between about 500 and 800\,ps.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\linewidth]{figures/fig2_learning_curves.png}
+\caption{Learning curves. Short time constants learn more slowly; the long ones converge together.}
+\end{figure}
+
+\subsection{Paired comparison with the reference (5 seeds)}
+\begin{table}[H]\centering\footnotesize
+\begin{tabular}{@{}rrcrrrr@{}}
+\toprule $\taum$ (ps) & diff (pp) & 95\,\% CI & paired $t$ $p$ & Holm $p$ & exact perm.\ $p$ & seeds better\\\midrule
+50 & $-13.37$ & $[-19.42,-7.32]$ & 0.004 & 0.032 & 0.062 & 0/5\\
+100 & $-2.54$ & $[-4.34,-0.73]$ & 0.018 & 0.140 & 0.062 & 0/5\\
+200 & $-0.84$ & $[-1.44,-0.23]$ & 0.018 & 0.140 & 0.062 & 0/5\\
+350 & $-0.19$ & $[-0.89,+0.51]$ & 0.502 & 0.524 & 0.500 & 1/5\\
+800 & $+0.51$ & $[+0.00,+1.01]$ & 0.049 & 0.296 & 0.062 & 5/5\\
+1200 & $+0.26$ & $[-0.30,+0.82]$ & 0.262 & 0.524 & 0.312 & 4/5\\
+2000 & $+0.59$ & $[-0.10,+1.28]$ & 0.078 & 0.388 & 0.062 & 5/5\\
+3000 & $+0.39$ & $[-0.09,+0.88]$ & 0.087 & 0.388 & 0.125 & 4/5\\
+5000 & $+0.40$ & $[-0.23,+1.03]$ & 0.150 & 0.451 & 0.125 & 4/5\\
+\bottomrule\end{tabular}
+\caption{Same-seed differences from 503.8\,ps over seeds 0--4. With 5 seeds the smallest possible exact sign-flip $p$ is $2/2^5=0.0625$, so the 5-seed analysis cannot reach conventional significance on its own; this is why the extra seeds were run.}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\linewidth]{figures/fig3_paired_gain.png}
+\caption{Paired gain over the 503.8\,ps reference. 200\,ps and below is clearly worse; beyond 503.8\,ps the gains are small.}
+\end{figure}
+
+\subsection{Plateau and knee}
+\begin{itemize}
+\item \textbf{Plateau tests, arms 350--5000\,ps (7 arms, 5 seeds).} The arms are not exactly equal: Friedman $\chi^2=15.50$, $p=0.017$; spread between best and worst arm mean 0.77\,pp, permutation $p=0.021$; the slope is $+0.48$\,pp per decade of $\taum$ (95\,\% CI $+0.28$ to $+0.68$). For scale, going from 50 to 200\,ps gains 12.5\,pp. The plateau is therefore ``nearly flat'', not flat.
+\item \textbf{Knee location (bootstrap over seeds).} The smallest $\taum$ within 0.5\,pp of the plateau mean is 350\,ps in 16.7\,\% of draws, 503.8\,ps in 63.9\,\% and 800\,ps in 19.4\,\%, i.e.\ the knee lies between about 350 and 800\,ps, most likely near 503.8\,ps.
+\item \textbf{Metric robustness.} The picture holds for the final epoch, the mean of the last three epochs and the best epoch (Table~\ref{tab:metrics}).
+\end{itemize}
+\begin{table}[H]\centering\scriptsize
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule $\taum$ (ps) & 50 & 100 & 200 & 350 & 503.8 & 800 & 1200 & 2000 & 3000 & 5000\\\midrule
+final epoch & 81.65 & 92.49 & 94.19 & 94.84 & 95.02 & 95.53 & 95.29 & 95.61 & 95.42 & 95.43\\
+last-3 mean & 81.21 & 92.16 & 94.03 & 94.68 & 94.74 & 95.23 & 95.24 & 95.24 & 95.23 & 95.32\\
+best epoch & 83.49 & 93.11 & 94.35 & 94.97 & 95.21 & 95.59 & 95.67 & 95.69 & 95.61 & 95.64\\
+\bottomrule\end{tabular}
+\caption{Validation accuracy (\%) by metric, seeds 0--4 (5-seed means).}
+\label{tab:metrics}
+\end{table}
+
+%-------------------------------------------------------------------
+\section{Twelve seeds on the four deciding arms}
+Seeds 5--11 were added on 350, 503.8, 800 and 2000\,ps after the predictions below were written down.
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule comparison (second minus first) & diff (pp) & 95\,\% CI & Holm $p$ & seeds higher\\\midrule
+350 $-$ 503.8 & $-0.06$ & $[-0.38,+0.25]$ & 0.670 & 5/12\\
+800 $-$ 503.8 & $+0.39$ & $[+0.13,+0.64]$ & 0.020 & 10/12\\
+2000 $-$ 800 & $+0.10$ & $[-0.06,+0.26]$ & 0.415 & 7/12\\
+2000 $-$ 503.8 & $+0.48$ & $[+0.22,+0.75]$ & 0.008 & 11/12\\
+800 $-$ 350 & $+0.45$ & $[+0.24,+0.66]$ & 0.003 & 11/12\\
+2000 $-$ 350 & $+0.55$ & $[+0.31,+0.79]$ & 0.002 & 10/12\\
+\bottomrule\end{tabular}
+\caption{Paired differences, final epoch, 12 seeds, Holm correction over 6 pairs. Friedman over the four arms: $p=0.001$.}
+\end{table}
+\begin{itemize}
+\item 800 vs 2000\,ps is \emph{equivalent} within $\pm0.3$\,pp (difference $+0.10$, 90\,\% CI $[-0.03,+0.23]$) and within $\pm0.5$\,pp.
+\item The 350 vs 503.8\,ps difference is indistinguishable from zero.
+\item The edge shrank on fresh seeds: 800 vs 503.8\,ps is $+0.51$\,pp on seeds 0--4 but $+0.30$\,pp on seeds 5--11 (n=7, CI $\pm0.37$); 2000 vs 503.8\,ps $+0.59$ vs $+0.41$\,pp. The direction held; the size is uncertain.
+\item Results are the same for the last-3-epoch mean ($+0.43$\,pp for 800 vs 503.8\,ps, 11/12 seeds).
+\item \textbf{Predictions written before the extra seeds, all held:} 800 vs 503.8\,ps about $+0.3$\,pp (observed $+0.39$); 800 vs 2000\,ps under 0.3\,pp (held); 350 vs 503.8\,ps unresolved (held); seed sd 0.3--0.4 (observed 0.21--0.36). The scenario in which the edge vanishes did not occur.
+\end{itemize}
+
+%-------------------------------------------------------------------
+\section{Empirical dependence on \texorpdfstring{$\taum$}{tau\_m}}
+Three forms were fitted to the ten arm means (weighted least squares, bootstrap over seeds): an exponential $A-Be^{-\taum/t_0}$, a leak-factor form $A-B(1-\beta)^p$ and a power law $A-B(\Delta t/\taum)^p$.
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule model & weighted RSS & AICc & max $|$residual$|$ (pp) & parameters\\\midrule
+exponential & 26.1 & 19.6 & 9.06 & --\\
+leak factor $\beta$ & 16.1 & 14.7 & 6.06 & --\\
+\textbf{power law} & \textbf{9.6} & \textbf{9.6} & \textbf{2.44} & $A=95.475$ [95.38, 95.58]\\
+ & & & & $B=3.774$ [3.19, 4.45]\\
+ & & & & $p=1.592$ [1.33, 1.86]\\
+\bottomrule\end{tabular}
+\caption{Fits to the 10 arm means; brackets are 95\,\% bootstrap intervals. The power law has the lowest AICc.}
+\end{table}
+The power law gives $\text{acc}\approx95.48-3.8\,(\Delta t/\taum)^{1.59}$ with $\Delta t=100$\,ps; the Pearson correlation of accuracy with $(\Delta t/\taum)^{1.59}$ is $-0.931$ (87\,\% of variance). Residuals are within $0.8$\,pp except the 50\,ps arm, which sits 2.4\,pp \emph{below} the curve (that arm is also unstable and possibly undertrained at 10 epochs). Treat the form as a description valid from 100\,ps to 5\,ns; do not extrapolate. In terms of leak alone, moving from 503.8\,ps to the plateau changes accuracy by only about 0.3\,pp.
+
+%-------------------------------------------------------------------
+\section{What moves with \texorpdfstring{$\taum$}{tau\_m}}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/fig5_correlations.png}
+\caption{Spearman correlations between accuracy and run statistics. Left: all runs (includes the effect of $\taum$). Right: within each arm, $\taum\ge200$\,ps, with the arm mean removed. Correlation, not causation: $\taum$ drives every statistic.}
+\end{figure}
+\begin{itemize}
+\item Accuracy follows $\taum$ below 800\,ps ($\rho=+0.81$) and not on the plateau ($\rho=+0.12$, n=39).
+\item With increasing $\taum$: output-layer firing rises ($\rho=+0.79$), the output negative-spike share rises ($+0.75$), layer-1 and layer-2 firing falls slightly ($-0.80$, $-0.88$), training accuracy rises ($+0.91$).
+\item Within an arm no run statistic predicts accuracy convincingly: the largest are output negative share, output spike scale and output firing at $\rho\approx+0.25$ (with 10 tests, only suggestive); epoch-1, 3 and 5 validation accuracy do not predict the final result ($|\rho|\le0.05$).
+\item The train minus validation gap is about $+0.6$\,pp at every $\taum$ ($\rho$ with $\log\taum$ is $+0.09$): no sign of $\taum$-dependent overfitting.
+\end{itemize}
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{figures/fig6_heatmap_tau_seed.png}
+\caption{Mean validation accuracy by $\taum$ (columns) and epoch (rows). Long time constants reach high accuracy within a few epochs; 50\,ps is still behind at epoch 10.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{figures/fig4_all_runs.png}
+\caption{Every sweep run. Shuffled labels sit at chance, the committed upstream code mostly fails to learn, and the README build and seed-noise runs agree.}
+\end{figure}
+
+%-------------------------------------------------------------------
+\section{Saturation checks}
+\label{sec:sat}
+Layer-1 neurons fire on 0.93 of neuron-steps in every trained arm. Does the plateau above 800\,ps exist only because the network is saturated? We tried to lower firing by raising the thresholds.
+
+\subsection{The membrane clamp}
+The neuron clamps the membrane potential to $[-0.999,+0.999]$ after each update, so a threshold of 1.0 or more can never be crossed. This is a property of the code, confirmed by experiment: all runs with thresholds of 1.2 or above are dead.
+
+\subsection{Attempt 1: both thresholds \texorpdfstring{$\times1.5$ and $\times2$}{x1.5 and x2}}
+Thirty runs (503.8, 800, 2000\,ps; 5 seeds). In all 30 the network never fires: zero spikes from epoch 1, training loss stuck at $\ln10=2.3026$, accuracy 9.87\,\% (one class). The $\times1.0$ baseline reproduced the sweep (95.02, 95.53, 95.61\,\%). This is a design failure, not a $\taum$ result. The same clamp explains the committed code's $\theta_-=1.6$: negative spikes cannot occur.
+
+\subsection{Firing of an untrained network against threshold scale \texorpdfstring{$k$}{k}}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule $k$ & $\theta_+$ & $\theta_-$ & layer-1 firing & layer-2 firing & output firing\\\midrule
+0.50 & 0.400 & 0.450 & 0.905 & 0.861 & 0.835\\
+0.75 & 0.600 & 0.675 & 0.828 & 0.749 & 0.709\\
+0.90 & 0.720 & 0.810 & 0.761 & 0.661 & 0.611\\
+1.00 & 0.800 & 0.900 & 0.691 & 0.581 & 0.520\\
+1.05 & 0.840 & 0.945 & 0.632 & 0.524 & 0.457\\
+1.10 & 0.880 & 0.990 & 0.508 & 0.419 & 0.346\\
+1.15 & 0.920 & 1.035 & 0.303 & 0.232 & 0.183\\
+1.20 & 0.960 & 1.080 & 0.253 & 0.182 & 0.134\\
+1.25 & 1.000 & 1.125 & 0.000 & 0.000 & 0.000\\
+1.50 & 1.200 & 1.350 & 0.000 & 0.000 & 0.000\\
+\bottomrule\end{tabular}
+\caption{Firing rate (mean $|$spike$|$) of an untrained network, 500 images, seeds 0--2, $\taum=503.8$\,ps. The network goes silent exactly when $\theta_+$ reaches 1.0. Negative spikes need $\theta_-<0.999$, i.e.\ $k\lesssim1.1$.}
+\end{table}
+
+\subsection{Attempt 2: inside the trainable window}
+Eighteen runs (3 seeds, 503.8/800/2000\,ps): \emph{k1.1} scales both thresholds by 1.1 (0.88/0.99, ternary kept); \emph{p0.96} raises only the positive threshold (0.96/0.9).
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule setting & $\taum$ (ps) & val.\ acc.\ (\%) & sd & layer-1 firing & per-seed val.\ acc.\\\midrule
+base (0.8/0.9) & 503.8 & 94.93 & 0.59 & 0.933 & 95.19, 94.26, 95.34\\
+ & 800 & 95.51 & 0.05 & 0.931 & 95.48, 95.48, 95.57\\
+ & 2000 & 95.73 & 0.33 & 0.929 & 96.09, 95.67, 95.43\\\midrule
+k1.1 (0.88/0.99) & 503.8 & 94.19 & 2.22 & 0.882 & 95.62, 91.64, 95.32\\
+ & 800 & 95.44 & 0.41 & 0.878 & 95.72, 94.97, 95.62\\
+ & 2000 & 87.49 & 7.29 & 0.880 & 95.55, 85.54, 81.37\\\midrule
+p0.96 (0.96/0.9) & 503.8 & 95.59 & 0.19 & 0.895 & 95.76, 95.38, 95.64\\
+ & 800 & 96.12 & 0.48 & 0.894 & 96.56, 95.61, 96.18\\
+ & 2000 & 96.07 & 0.20 & 0.894 & 95.97, 96.30, 95.94\\
+\bottomrule\end{tabular}
+\caption{Saturation check 2, final-epoch validation accuracy, seeds 0--2.}
+\end{table}
+\begin{itemize}
+\item \textbf{Saturation is not a threshold artefact.} Even with thresholds up to 0.96/0.99, layer-1 firing after training stays 0.88--0.89: training drives the network to near-saturation.
+\item \textbf{p0.96 keeps the plateau.} 800 vs 503.8\,ps is $+0.52$\,pp and 2000 vs 503.8\,ps $+0.48$\,pp, matching the baseline ($+0.58$, $+0.80$); CIs include zero with 3 seeds. Accuracy was 0.3--0.7\,pp \emph{higher} than the baseline in 8 of 9 matched pairs (96.1\,\% at 800\,ps). A lead: if 0.8 is not the best threshold, the thresholds frozen for confirmatory runs should change.
+\item \textbf{k1.1 is unstable.} Three of nine runs collapsed or dipped (85.5 and 81.4\,\% at 2000\,ps). With $\theta_-=0.99$ just under the 0.999 clamp, negative spikes are barely reachable; this reads as training instability near the cap, not a $\taum$ effect.
+\end{itemize}
+
+%-------------------------------------------------------------------
+\section{Layer hierarchy (experiment 1 of the model study)}
+The runner can set $\taum$ separately for layer 1, layer 2 and the output layer. Two ordered arms were run with 5 seeds: \emph{up} = 503.8/1200/5000\,ps and \emph{down} = 5000/1200/503.8\,ps, and compared with the existing uniform arms (same seeds, same thresholds).
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule arm & val.\ acc.\ (\%) & sd & per-seed\\\midrule
+uniform 503.8 & 95.02 & 0.45 & 95.19, 94.26, 95.34, 94.99, 95.34\\
+uniform 1200 & 95.29 & 0.20 & 95.60, 95.21, 95.36, 95.15, 95.11\\
+uniform 5000 & 95.43 & 0.30 & 95.57, 95.50, 95.43, 94.92, 95.71\\
+up 503.8/1200/5000 & 94.94 & 0.25 & 95.13, 94.87, 94.66, 94.77, 95.27\\
+down 5000/1200/503.8 & 95.32 & 0.63 & 95.64, 95.81, 95.14, 94.29, 95.74\\
+\bottomrule\end{tabular}
+\caption{Layer hierarchy, final-epoch validation accuracy, seeds 0--4.}
+\end{table}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lrcrr@{}}
+\toprule paired difference & mean (pp) & 95\,\% CI & $t$ $p$ & seeds above\\\midrule
+up $-$ down & $-0.38$ & $[-1.03,+0.26]$ & 0.175 & 1/5\\
+up $-$ uniform 503.8 & $-0.08$ & $[-0.66,+0.49]$ & 0.706 & 1/5\\
+down $-$ uniform 503.8 & $+0.30$ & $[-0.75,+1.35]$ & 0.471 & 3/5\\
+up $-$ uniform 1200 & $-0.35$ & $[-0.74,+0.05]$ & 0.070 & 1/5\\
+down $-$ uniform 1200 & $+0.04$ & $[-0.73,+0.81]$ & 0.898 & 3/5\\
+up $-$ uniform 5000 & $-0.49$ & $[-0.78,-0.20]$ & 0.010 & 0/5\\
+down $-$ uniform 5000 & $-0.10$ & $[-0.55,+0.35]$ & 0.565 & 3/5\\
+\bottomrule\end{tabular}
+\caption{Paired differences (same seed). The up-versus-uniform-5000 contrast has exact permutation $p=0.0625$ (the minimum possible with 5 seeds), uncorrected for seven comparisons.}
+\end{table}
+\textbf{Reading.} No layer-order effect is detectable. Each layered arm behaves like the uniform arm of its first-layer $\taum$ (up $\approx$ uniform 503.8; down $\approx$ uniform 5000), which suggests the first layer's time constant matters more than the output layer's, but this rests on one contrast and is not established. \textbf{Scope:} this applies to a 784--128--64--10 network on static MNIST (the same image is presented at all 25 steps, so there is no temporal structure to integrate), near saturation, with 5 seeds, which can only detect differences of about 0.4\,pp or more. It says nothing about temporal tasks, other architectures, or small effects.
+
+%-------------------------------------------------------------------
+\section{Limitations}
+\begin{itemize}
+\item Exploratory: validation set only, one learning rate, fixed thresholds, 10 epochs; the protocol is not frozen and there are no confirmatory runs.
+\item Validation is a fixed 10k hold-out of a 50k training split (the authors train on 60k).
+\item Near-saturated regime; all tested thresholds that train give layer-1 firing of 0.88--0.93.
+\item The 50\,ps arm is unstable and may be undertrained at 10 epochs.
+\item Static MNIST only; no temporal task.
+\item The link between $\taum$ and anisotropy is a macrospin estimate; the high-anisotropy mumax3 runs (above $K_{u1}=2.5\times10^5$) are untested; Joy's accuracy-versus-anisotropy data has not been obtained.
+\item G0 best-epoch replication of the authors' number is not passed; the runner is the main suspect for the gap.
+\item AI assistance was used to write and run the analysis code. Safeguards: determinism, shuffled-label controls, an independent 10-seed run, exact permutation tests, and predictions written before the extra seeds; confirmatory runs on frozen settings are still needed.
+\end{itemize}
+
+%-------------------------------------------------------------------
+\section{What is left}
+\begin{enumerate}
+\item \textbf{Model study (task 5), one experiment at a time:} heterogeneous $\taum$ within a layer; trainable per-neuron $\taum$ limited to 503.8--5000\,ps (the range an electric field could set through the anisotropy); neuron count (hidden sizes 64/32, 32/16, 16/8 against 128/64, fixed versus trainable $\taum$), which answers whether a tunable neuron can do the same job with fewer neurons. The neuron-count job set is built and ready. A temporal-input version of MNIST would test whether time constants matter more when information is in time.
+\item \textbf{Threshold sensitivity:} 5 seeds at $\theta_+=0.8,\,0.88,\,0.96$ on 800\,ps, to decide the thresholds to freeze.
+\item \textbf{Stricter G0 replication:} unmodified upstream script, seed 42, 60k training images, test accuracy every epoch.
+\item \textbf{Joy's data (task 2):} accuracy-versus-anisotropy values and which device parameters she varied; then map each $\taum$ arm to an anisotropy value and check the shape.
+\item \textbf{Professor's task 3:} the unfinished sentence about dynamics changing ``for the same device and the\ldots''.
+\item \textbf{mumax3 at $K_{u1}=3,4,5\times10^5$} on the lab RTX 3050 machine, and a check of a suspected factor-of-two error in \texttt{MTJ\_\allowbreak resistance.m}.
+\item \textbf{Literature survey of magnetism-related spiking networks (task 4)} and checking the model study against the seven time-constant papers.
+\item \textbf{Protocol v0.3 and freeze,} then confirmatory runs (12 seeds per arm, test accuracy read once at the final epoch). Nothing is confirmed until these are done.
+\end{enumerate}
+
+%-------------------------------------------------------------------
+\appendix
+\section{Reproducing the results}
+\small
+Repository \texttt{SKBiswas1998/ternary-snn-taum-study} (upstream pinned as a submodule). Windows PowerShell, from the repository root with the virtual environment active:
+\begin{verbatim}
+python runner\selftest.py                 # runner checks; must pass
+python runner\make_jobs.py explore        # also: g0, g2, g3, ext, more
+python runner\launch.py jobs\explore.csv --workers 3
+python runner\stats_sweep.py   ledger\runs   # 5-seed analysis
+python runner\stats_more.py    ledger\runs   # 12-seed paired analysis
+python runner\fit_tau_curve.py ledger\runs   # empirical curve
+python runner\corr_sweep.py    ledger\runs   # correlations
+python runner\make_sat2.py                   # saturation check 2
+python runner\stats_sat.py     ledger\runs   # saturation check 1
+python runner\stats_sat2.py    ledger\runs   # saturation check 2
+python runner\selftest_arch.py               # per-layer tau, hidden sizes
+python runner\make_arch1.py                  # layer hierarchy
+python runner\stats_arch1.py   ledger\runs
+python runner\plot_sweep.py    ledger\runs figures    # figures 1-4
+python runner\plot_heatmaps.py ledger\runs figures    # figures 5-6
+\end{verbatim}
+About 45 minutes per run with 3 workers on an i7-10510U, 8\,GB. Each run is one JSON file in \texttt{ledger/runs}; finished (arm, seed) pairs are never re-run. Statistics outputs are saved in \texttt{results/}.
+\end{document}

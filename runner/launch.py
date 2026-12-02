@@ -16,7 +16,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 COLS = {"phase": "--phase", "arm": "--arm", "seed": "--seed", "tau_ps": "--tau-ps",
-        "theta_pos": "--theta-pos", "theta_neg": "--theta-neg", "lr": "--lr", "epochs": "--epochs", "tau_layers": "--tau-layers"}
+        "theta_pos": "--theta-pos", "theta_neg": "--theta-neg", "lr": "--lr", "epochs": "--epochs", "tau_layers": "--tau-layers", "hidden": "--hidden"}
 
 
 def one(row, extra, log_dir):
