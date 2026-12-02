@@ -1,0 +1,22 @@
+Empirical fit acc = A - B*(dt/tau)^p, dt = 100 ps, 10 arm means (12 seeds on 350/503.8/800/2000, else 5)
+A = 95.475 [95.381, 95.587]   B = 3.774 [3.183, 4.426]   p = 1.592 [1.302, 1.858]
+
+Modelled deficit from the plateau, B*(dt/tau)^p, and residual (observed - model):
+  tau    50.0 ps  deficit  11.38 pp   model  84.09   observed  81.65   residual -2.44
+  tau   100.0 ps  deficit   3.77 pp   model  91.70   observed  92.49   residual +0.79
+  tau   200.0 ps  deficit   1.25 pp   model  94.22   observed  94.19   residual -0.03
+  tau   350.0 ps  deficit   0.51 pp   model  94.96   observed  94.97   residual +0.01
+  tau   503.8 ps  deficit   0.29 pp   model  95.19   observed  95.03   residual -0.16
+  tau   800.0 ps  deficit   0.14 pp   model  95.34   observed  95.42   residual +0.08
+  tau  1200.0 ps  deficit   0.07 pp   model  95.40   observed  95.29   residual -0.12
+  tau  2000.0 ps  deficit   0.03 pp   model  95.44   observed  95.51   residual +0.07
+  tau  3000.0 ps  deficit   0.02 pp   model  95.46   observed  95.42   residual -0.04
+  tau  5000.0 ps  deficit   0.01 pp   model  95.47   observed  95.43   residual -0.04
+
+Time constant needed to stay within a given deficit of the plateau (95% bootstrap):
+  within 1.0 pp: tau >=    230 ps  [   202,    265]
+  within 0.5 pp: tau >=    356 ps  [   297,    447]
+  within 0.3 pp: tau >=    491 ps  [   392,    657]
+  within 0.1 pp: tau >=    978 ps  [   713,   1519]
+
+Deficit at the 503.8 ps reference: 0.29 pp [0.19, 0.43]
