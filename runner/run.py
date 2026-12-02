@@ -27,6 +27,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 from core_loader import load_core          # noqa: E402
 from data import load_mnist, load_synthetic  # noqa: E402
+from arch import apply_tau_layers             # noqa: E402
 
 TEST_PHASES = {"G0": "every_epoch", "confirm": "final_only"}
 
@@ -63,7 +64,7 @@ def evaluate(model, x, y, bs=500, want_stats=False):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--phase", required=True, choices=["smoke", "G0", "G2", "G3", "tune", "explore", "sat", "confirm"])
+    ap.add_argument("--phase", required=True, choices=["smoke", "G0", "G2", "G3", "tune", "explore", "sat", "arch", "confirm"])
     ap.add_argument("--arm", required=True, help="arm id or code (used in the file name)")
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--tau-ps", type=float, default=503.8, help="membrane time constant tau_m in ps (dt fixed 100 ps)")
@@ -73,6 +74,7 @@ def main():
     ap.add_argument("--epochs", type=int, default=10)
     ap.add_argument("--batch", type=int, default=64)
     ap.add_argument("--steps", type=int, default=25)
+    ap.add_argument("--tau-layers", default="", help="per-layer tau_m in ps, e.g. 503.8,1200,5000 (layer 1,2,output); overrides --tau-ps per layer")
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--val-every", type=int, default=1)
     ap.add_argument("--shuffle-labels", action="store_true", help="G2 negative control: shuffle TRAIN labels")
@@ -110,6 +112,7 @@ def main():
     torch.manual_seed(a.seed)                              # INIT stream: same seed -> same weights in every arm
     np.random.seed(a.seed)
     model = core.HardMTJSpikingMLP(num_steps=a.steps)
+    tau_layers = apply_tau_layers(model, a.tau_layers)     # None unless --tau-layers given
     opt = torch.optim.Adam(model.parameters(), lr=a.lr)
     crit = nn.CrossEntropyLoss()
     shuffler = torch.Generator().manual_seed(10_000 + a.seed)   # DATA-ORDER stream, separate from init
@@ -160,7 +163,7 @@ def main():
         id=run_id, phase=a.phase, arm=a.arm, status=status,
         params=dict(tau_ps=a.tau_ps, beta=math.exp(-100.0 / a.tau_ps) if a.tau_ps > 0 else 0.0,
                     theta_pos=a.theta_pos, theta_neg=a.theta_neg, lr=a.lr, seed=a.seed,
-                    epochs=a.epochs, batch=a.batch, steps=a.steps, shuffle_labels=a.shuffle_labels,
+                    epochs=a.epochs, batch=a.batch, steps=a.steps, shuffle_labels=a.shuffle_labels, tau_layers=tau_layers,
                     synthetic=a.synthetic),
         final_val=final_val, final_test=final_test, stats=stats, **res,
         wall_s=time.time() - t0,

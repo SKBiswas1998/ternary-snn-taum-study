@@ -1,0 +1,12 @@
+Using device: cpu
+[arch__up__s1__lr0.001__e10] ep 1/10 loss 0.8982 train 80.44% val 87.94%  (225s)
+[arch__up__s1__lr0.001__e10] ep 2/10 loss 0.5508 train 89.84% val 91.36%  (449s)
+[arch__up__s1__lr0.001__e10] ep 3/10 loss 0.4605 train 92.13% val 92.66%  (684s)
+[arch__up__s1__lr0.001__e10] ep 4/10 loss 0.3942 train 93.41% val 94.35%  (922s)
+[arch__up__s1__lr0.001__e10] ep 5/10 loss 0.3557 train 93.98% val 93.88%  (1161s)
+[arch__up__s1__lr0.001__e10] ep 6/10 loss 0.3482 train 94.67% val 94.46%  (1413s)
+[arch__up__s1__lr0.001__e10] ep 7/10 loss 0.3111 train 94.92% val 94.23%  (1646s)
+[arch__up__s1__lr0.001__e10] ep 8/10 loss 0.3172 train 95.44% val 94.76%  (1895s)
+[arch__up__s1__lr0.001__e10] ep 9/10 loss 0.2913 train 95.61% val 94.22%  (2126s)
+[arch__up__s1__lr0.001__e10] ep 10/10 loss 0.2776 train 95.89% val 94.87%  (2380s)
+[done] arch__up__s1__lr0.001__e10 status=ok final_val=94.87 wall=2387s

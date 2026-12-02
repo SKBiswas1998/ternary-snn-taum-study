@@ -27,7 +27,7 @@ This repository is the work behind task 1 and part of task 2 (Dr. Dhritiman Bhat
 2. **Accuracy converges at about 800 ps and above.** 800 ps, 2 ns, 3 ns and 5 ns agree within about 0.1-0.3 pp; the knee lies between 503.8 and 800 ps (800 ps beats 503.8 ps by +0.39 pp, 95 % CI +0.13 to +0.64).
 3. **No window effect.** Nothing changes past the 2.5 ns input window (hypothesis H6 not supported in 2-5 ns).
 4. **Empirical law.** Accuracy = A - B (dt/tau_m)^p with A = 95.48 %, B = 3.8 pp, p = 1.59 (95 % bootstrap 1.33-1.86), dt = 100 ps. Leak time alone moves accuracy by only about 0.3 pp between 503.8 ps and the plateau.
-5. **Caveat on regime.** Layer-1 neurons fire on about 93 % of neuron-steps in every arm after training, so the network is near saturation; the tau_m effect is for this regime only. Thresholds cannot simply be raised to test this: the membrane potential is clamped at +-0.999, so a threshold of 1.0 or more never fires (see the saturation check below).
+5. **Caveat on regime.** Layer-1 neurons fire on about 93 % of neuron-steps in every arm after training, so the network is near saturation; the tau_m effect is for this regime only. Thresholds cannot simply be raised to test this: the membrane potential is clamped at +-0.999, so a threshold of 1.0 or more never fires (see the saturation checks below). Lowering firing inside the trainable window barely helps: with thresholds up to 0.96 / 0.99 layer-1 firing after training is still 0.88-0.89, so training drives the network to near-saturation whatever the threshold.
 
 ## Results by arm
 
@@ -57,6 +57,7 @@ Validation accuracy, final epoch. "Gain" is the mean same-seed difference from t
 | **G3** seed noise (503.8 ps, 10 seeds) | 95.20 +- 0.22 %, no failed seeds; pooled sd about 0.31 pp. Agrees with the sweep reference (p 0.44). The 503.8 ps sweep arm is bit-identical to G0 for the same seeds. |
 | **Saturation check** (both thresholds x1.5 and x2, tau 503.8/800/2000 ps, 5 seeds, 30 runs) | **All 30 runs dead**: zero spikes from epoch 1, loss stuck at ln 10, accuracy 9.87 %. Thresholds of 1.0 or more can never fire because the membrane is clamped at +-0.999. The x1.0 baseline matches the sweep. Output: `results/stats_sat.txt`. |
 | **Untrained firing vs threshold** (`runner/probe_init.py`, `results/probe_init.txt`) | Layer-1 firing at initialisation falls smoothly from 0.91 (k = 0.5) to 0.69 (k = 1.0, the sweep), 0.51 (k = 1.1) and 0.25 (k = 1.2), then drops to zero at k = 1.25 (positive threshold 1.0). Negative spikes need a negative threshold below 0.999, i.e. k below about 1.1. |
+| **Saturation check 2** (`jobs/sat2.csv` via `runner/make_sat2.py`: both thresholds x1.1 = 0.88/0.99, or positive threshold only 0.96/0.9; tau 503.8/800/2000 ps; seeds 0-2; 18 runs) | Layer-1 firing 0.93 -> 0.88-0.89, so the saturation is not a threshold artefact. **Positive-only raise (0.96/0.9):** same shape, plateau kept (800 vs 503.8 ps +0.52 pp, 2000 vs 503.8 ps +0.48 pp, n = 3, CI includes 0) and accuracy 0.3-0.7 pp higher than at 0.8/0.9 in 8 of 9 pairs (96.1 % at 800 ps). **Both x1.1 (0.99 negative threshold, just under the 0.999 clamp):** unstable, 3 of 9 runs collapsed or dipped (85.5 and 81.4 % at 2000 ps, 91.6 % at 503.8 ps); read as instability, not a tau_m effect. Output: `results/stats_sat2.txt`. |
 
 ## Statistics
 
@@ -154,7 +155,7 @@ Ordered by what to do first. "You" is Shuvankar; "laptop" is the machine in `C:\
 3. Restore the laptop sleep settings (the runs are done): `powercfg /change standby-timeout-ac 30` (adjust to taste).
 
 ### Science, in priority order
-1. **Saturation check, second attempt.** The first attempt (thresholds x1.5, x2) was dead by construction. Redo it inside the window where the network trains and, for the ternary case, where negative spikes are still possible: both thresholds x1.1 (0.88 / 0.99), and a positive-only raise (0.96 / 0.9), on tau 503.8, 800 and 2000 ps, seeds 0-2 (18 runs, about 4 h; job set `sat2`). The question is whether the plateau above 800 ps moves when firing is lower.
+1. **Threshold sensitivity (new, from saturation check 2).** Raising only the positive threshold to 0.96 looked about 0.3-0.7 pp better and kept the plateau; n = 3, not significant. Run 5 seeds at positive thresholds 0.8, 0.88, 0.96 (negative 0.9) on tau 800 ps, then decide the thresholds to freeze in protocol v0.3. If the best threshold is not 0.8, the confirmatory runs and the main finding should use it.
 2. **Stricter G0 replication.** Unmodified upstream script, negative threshold 0.90, seed 42, 60k training images, test accuracy every epoch. Do this whatever the sweep says; the runner is the main suspect for the 0.4 pp gap to the authors' best-epoch number.
 3. **Joy's data (task 2).** Email Joy for the accuracy-vs-anisotropy numbers and which device parameters she varied. Then map each tau_m arm to an anisotropy value (protocol v0.2 mapping) and check that the shape matches.
 4. **Finish task 3.** Ask the professor to complete the sentence about dynamics changing "for the same device and the ...".
