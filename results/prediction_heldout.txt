@@ -1,0 +1,12 @@
+PRE-REGISTERED PREDICTIONS for held-out arms (written Thu 3 Dec 2026, before any of these runs exist)
+Model: acc = A - B (100 ps / tau)^p fitted to the 10 sweep arm means (results/fit_derived.txt): A=95.475 B=3.774 p=1.592
+Arms to run: tau_m = 150 ps and 700 ps, seeds 0-4, validation, final epoch, thresholds 0.8/0.9, phase arch, arm tau150 / tau700.
+
+  tau_m  predicted mean   95% bootstrap band of the curve
+  150 ps    93.50 %          [93.25, 93.76]
+  700 ps    95.30 %          [95.24, 95.37]
+
+Seed noise of a 5-seed mean is about 0.13-0.2 pp (sd 0.3-0.45 per run).
+PASS RULE (fixed now): the observed 5-seed mean is within +-0.5 pp of the prediction at BOTH arms.
+Known risk: the fit has residual +0.79 pp at 100 ps, so 150 ps may come out higher than predicted; that would be reported as a miss.
+If either arm misses, the relation is described as 'fits the sweep arms but does not predict held-out arms'.
