@@ -1,0 +1,37 @@
+EXPERIMENT 4: NEURON COUNT (validation, final epoch, seeds 0-4, thresholds 0.8/0.9)
+
+hidden   neurons   params |    tau    val    sd train-val L1 fire L2 fire | per-seed val
+128-64       192   109386 |  503.8  95.02  0.45     +0.71   0.932   0.886 | 95.19 94.26 95.34 94.99 95.34
+128-64       192   109386 |   2000  95.61  0.32     +0.49   0.929   0.880 | 96.09 95.67 95.43 95.22 95.64
+64-32         96    52650 |  503.8  94.93  0.38     +0.95   0.932   0.861 | 94.83 95.61 94.74 94.72 94.74
+64-32         96    52650 |   2000  95.46  0.25     +0.81   0.929   0.853 | 95.43 95.41 95.15 95.85 95.47
+32-16         48    25818 |  503.8  94.69  0.32     +0.72   0.934   0.834 | 94.89 94.67 94.81 94.15 94.92
+32-16         48    25818 |   2000  94.14  0.39     +1.29   0.932   0.829 | 94.01 94.53 93.79 93.81 94.58
+16-8          24    12786 |  503.8  91.44  1.12     +1.41   0.937   0.793 | 92.08 91.22 89.57 92.22 92.09
+16-8          24    12786 |   2000  92.26  0.46     +0.85   0.932   0.779 | 92.15 92.57 92.58 91.50 92.48
+
+A. EFFECT OF tau_m 2000 vs 503.8 AT EACH SIZE (pp, same seed)
+  128-64: tau 2000 minus 503.8                     +0.59 [-0.10, +1.28]  t-p 0.078  perm-p 0.062  5/5 above
+  64-32: tau 2000 minus 503.8                      +0.53 [-0.07, +1.14]  t-p 0.071  perm-p 0.125  4/5 above
+  32-16: tau 2000 minus 503.8                      -0.54 [-1.02, -0.07]  t-p 0.034  perm-p 0.062  0/5 above
+  16-8: tau 2000 minus 503.8                       +0.82 [-0.96, +2.60]  t-p 0.269  perm-p 0.312  4/5 above
+
+B. COST OF SHRINKING vs the 128-64 network at the SAME tau
+  64-32 minus 128-64 at tau 503.8                  -0.10 [-1.12, +0.92]  t-p 0.807  perm-p 0.875  1/5 above
+  32-16 minus 128-64 at tau 503.8                  -0.34 [-0.91, +0.24]  t-p 0.180  perm-p 0.188  1/5 above
+  16-8 minus 128-64 at tau 503.8                   -3.59 [-5.12, -2.06]  t-p 0.003  perm-p 0.062  0/5 above
+  64-32 minus 128-64 at tau 2000                   -0.15 [-0.74, +0.44]  t-p 0.523  perm-p 0.500  1/5 above
+  32-16 minus 128-64 at tau 2000                   -1.47 [-1.98, -0.95]  t-p 0.001  perm-p 0.062  0/5 above
+  16-8 minus 128-64 at tau 2000                    -3.35 [-3.92, -2.79]  t-p 0.000  perm-p 0.062  0/5 above
+
+C. DOES A LONGER tau_m BUY BACK NEURONS?  (small net at 2000 ps vs the 128-64 reference at 503.8 ps)
+  64-32 @2000 minus 128-64 @503.8                  +0.44 [-0.25, +1.12]  t-p 0.150  perm-p 0.188  4/5 above
+  32-16 @2000 minus 128-64 @503.8                  -0.88 [-1.75, -0.01]  t-p 0.048  perm-p 0.125  1/5 above
+  16-8 @2000 minus 128-64 @503.8                   -2.77 [-3.59, -1.94]  t-p 0.001  perm-p 0.062  0/5 above
+
+D. SMALL NET AT 2000 vs 128-64 AT 2000 (is the tau benefit enough to match the same-tau big net?)
+  64-32 @2000 minus 128-64 @2000                   -0.15 [-0.74, +0.44]  t-p 0.523  perm-p 0.500  1/5 above
+  32-16 @2000 minus 128-64 @2000                   -1.47 [-1.98, -0.95]  t-p 0.001  perm-p 0.062  0/5 above
+  16-8 @2000 minus 128-64 @2000                    -3.35 [-3.92, -2.79]  t-p 0.000  perm-p 0.062  0/5 above
+
+Reading guide: pooled seed sd about 0.3 pp; with 5 seeds the smallest exact sign-flip p is 0.0625 and only differences of about 0.4 pp or more are detectable.

@@ -1,0 +1,12 @@
+Using device: cpu
+[arch__h64-32_tau503.8__s1__lr0.001__e10] ep 1/10 loss 0.9058 train 78.43% val 87.86%  (144s)
+[arch__h64-32_tau503.8__s1__lr0.001__e10] ep 2/10 loss 0.4940 train 89.86% val 89.47%  (287s)
+[arch__h64-32_tau503.8__s1__lr0.001__e10] ep 3/10 loss 0.4227 train 91.69% val 91.83%  (429s)
+[arch__h64-32_tau503.8__s1__lr0.001__e10] ep 4/10 loss 0.3466 train 93.25% val 93.85%  (570s)
+[arch__h64-32_tau503.8__s1__lr0.001__e10] ep 5/10 loss 0.3080 train 93.98% val 93.88%  (712s)
+[arch__h64-32_tau503.8__s1__lr0.001__e10] ep 6/10 loss 0.2843 train 94.37% val 94.57%  (860s)
+[arch__h64-32_tau503.8__s1__lr0.001__e10] ep 7/10 loss 0.2720 train 94.81% val 93.95%  (1002s)
+[arch__h64-32_tau503.8__s1__lr0.001__e10] ep 8/10 loss 0.2485 train 95.23% val 95.57%  (1144s)
+[arch__h64-32_tau503.8__s1__lr0.001__e10] ep 9/10 loss 0.2303 train 95.75% val 94.96%  (1305s)
+[arch__h64-32_tau503.8__s1__lr0.001__e10] ep 10/10 loss 0.2319 train 95.91% val 95.61%  (1455s)
+[done] arch__h64-32_tau503.8__s1__lr0.001__e10 status=ok final_val=95.61 wall=1460s

@@ -119,7 +119,7 @@ Reproduce: `python runner\fit_tau_curve.py ledger\runs` (model comparison, `resu
 
 ## Figures
 
-Regenerate figures 1-4 with `python runner\plot_sweep.py ledger\runs figures` figures 5-6 with `python runner\plot_heatmaps.py ledger\runs figures`, and figure 7 with `python runner\plot_fit.py ledger\runs figures`.
+Regenerate figures 1-4 with `python runner\plot_sweep.py ledger\runs figures` figures 5-6 with `python runner\plot_heatmaps.py ledger\runs figures`, figure 7 with `python runner\plot_fit.py ledger\runs figures`, and figure 8 with `python runner\plot_arch4.py ledger\runs figures`.
 
 **1. Accuracy against tau_m.** One dot per seed; rises steeply, then levels off between about 500 and 800 ps.
 
@@ -149,7 +149,13 @@ Regenerate figures 1-4 with `python runner\plot_sweep.py ledger\runs figures` fi
 
 ![Empirical fit](figures/fig7_empirical_fit.png)
 
+**8. Neuron count.** Accuracy against hidden-neuron count at tau_m 503.8 and 2000 ps. Halving the neurons costs nothing detectable; a quarter costs 0.3-1.5 pp; an eighth costs about 3.5 pp.
+
+![Neuron count](figures/fig8_neuron_count.png)
+
 ## Time-constant model experiments (task 5, in progress)
+
+Done: experiment 1 (layer hierarchy) and experiment 4 part 1 (neuron count at fixed tau). Not built yet: experiment 2 (heterogeneous tau in a layer) and experiment 3 (trainable per-neuron tau, 503.8-5000 ps).
 
 Runner options added without touching upstream: `runner/arch.py` sets tau_m per layer (`--tau-layers a,b,c`, layer 1 / layer 2 / output); `runner/selftest_arch.py` checks it. Planned, one at a time, 5 seeds each, thresholds 0.8 / 0.9: (1) layer hierarchy, (2) heterogeneous tau inside a layer, (3) trainable per-neuron tau limited to 503.8-5000 ps (the range an electric field could set through the anisotropy), (4) neuron count: hidden sizes 128/64 down to 16/8, fixed vs trainable tau. Experiment 4 is the one that answers the professor's question (can a tunable neuron do the same job with fewer neurons).
 
@@ -164,6 +170,23 @@ Runner options added without touching upstream: `runner/arch.py` sets tau_m per 
 | down 5000 / 1200 / 503.8 | 95.32 | 0.63 |
 
 No hierarchy effect is detectable. Up minus down is -0.38 pp (95 % CI -1.03 to +0.26, 1 of 5 seeds above). Each layered arm behaves like the uniform arm of its **first-layer** tau: up matches uniform 503.8 (-0.08 pp), down matches uniform 5000 (-0.10 pp). Only up against uniform 5000 stands out (-0.49 pp, 0 of 5 seeds above, uncorrected exact p 0.062, the smallest possible with 5 seeds). Suggestive that the first layer's tau matters more than the output layer's; not established. With 5 seeds only differences of about 0.4 pp or more are detectable. Seeds 0-4 are paired with the existing uniform arms.
+
+**Experiment 4, neuron count at fixed tau** (`runner/make_arch4.py`, `runner/stats_arch4.py`, `runner/plot_arch4.py`, `results/stats_arch4.txt`, figure 8; validation, final epoch, seeds 0-4; 128-64 arms are the existing sweep arms):
+
+| hidden | neurons | parameters | tau 503.8 ps | tau 2000 ps |
+|---|---:|---:|---:|---:|
+| 128-64 (upstream) | 192 | 109386 | 95.02 (sd 0.45) | 95.61 (0.32) |
+| 64-32 | 96 | 52650 | 94.93 (0.38) | 95.46 (0.25) |
+| 32-16 | 48 | 25818 | 94.69 (0.32) | 94.14 (0.39) |
+| 16-8 | 24 | 12786 | 91.44 (1.12) | 92.26 (0.46) |
+
+* **Halving the neurons (192 to 96) costs nothing detectable**: -0.10 pp at 503.8 ps (CI -1.12 to +0.92) and -0.15 pp at 2000 ps (CI -0.74 to +0.44).
+* With the longer tau the 96-neuron network (95.46 %) is level with the 192-neuron reference at 503.8 ps (95.02 %): +0.44 pp, CI -0.25 to +1.12, 4 of 5 seeds. A lead, not a result.
+* **A quarter (48 neurons) costs 0.3 pp at 503.8 ps and 1.5 pp at 2000 ps; an eighth (24) costs about 3.5 pp** and has the largest seed spread. The capacity limit for this task lies between 48 and 96 hidden neurons.
+* **The benefit of a longer tau does not carry down the sizes**: +0.59 and +0.53 pp at 192 and 96 neurons, reversed at 48 neurons (-0.54 pp, 0 of 5 seeds, uncorrected p 0.034), undetermined at 24 (+0.82, CI -0.96 to +2.60). No monotone trend; the 48-neuron reversal is unexplained and should not be over-read.
+* **What it says for the professor's question**: a fixed longer tau lets a network of half the size match the reference, so there is room for about a factor of two on this task. Whether a neuron whose tau is set per neuron by an electric field can cut the count further is NOT tested: that is experiment 3. MNIST is easy; harder tasks would move the capacity limit. 5 seeds, no multiple-comparison correction, smallest exact sign-flip p 0.0625.
+
+![Neuron count](figures/fig8_neuron_count.png)
 
 ## Physics behind the tau_m arms (`physics/`)
 
@@ -209,7 +232,7 @@ pairs are skipped. About 45 min per run with 3 workers on an i7-10510U, 8 GB; cl
 
 ## Layout
 `protocol/` protocol source and PDF (v0.2) | `runner/` training, job generation, collection, G1 check |
-`jobs/` job CSVs | `ledger/` one JSON per run and logs | `figures/` plots | `results/` statistics and fit outputs | `physics/` macrospin and mumax3 scripts | `upstream/mtj` pinned upstream code.
+`jobs/` job CSVs | `ledger/` one JSON per run and logs | `figures/` plots (fig1-8) | `results/` statistics and fit outputs | `physics/` macrospin and mumax3 scripts | `upstream/mtj` pinned upstream code.
 
 ## What is left to do
 
@@ -226,13 +249,13 @@ Ordered by what to do first. "You" is Shuvankar; "laptop" is the machine in `C:\
 3. **Joy's data (task 2).** Email Joy for the accuracy-vs-anisotropy numbers and which device parameters she varied. Then map each tau_m arm to an anisotropy value (protocol v0.2 mapping) and check that the shape matches.
 4. **Finish task 3.** Ask the professor to complete the sentence about dynamics changing "for the same device and the ...".
 5. **Gate G1b.** Run mumax3 at Ku1 = 3, 4, 5e5 on the lab RTX 3050 machine (untested above 2.5e5). Also check `MTJ_resistance.m` for a suspected factor-of-two error.
-6. **Protocol v0.3.** Record G0-G3 and the sweep results; fix row 6 (alpha x tau_leak range 5.0-5.7 ps); add a rule for non-learning seeds; per-arm learning-rate tuning; power numbers; leak-type switch and T parameter in the runner; a T = 50 control and a linear-leak arm. Then freeze.
+6. **Protocol v0.3.** Record G0-G3 and the sweep results; fix row 6 (alpha x tau_leak range 5.0-5.7 ps); add a rule for non-learning seeds; per-arm learning-rate tuning; power numbers; leak-type switch and T parameter in the runner; a T = 50 control and a linear-leak arm; pre-register predictions of the fitted relation for held-out arms (tau_m = 150 and 700 ps). Then freeze.
 7. **Confirmatory runs after freeze.** 12 seeds per arm, confirm seeds drawn at freeze, heavy part on Kaggle. Test accuracy is read once, final epoch. Nothing above counts as confirmed until this is done.
 8. **Longer training for 50 ps** (it may simply be undertrained at 10 epochs).
 
 ### Writing and literature
 9. **Literature survey (task 4):** magnetism-related spiking networks (MTJ, skyrmion and magnetic-domain-wall neurons, spin-orbit-torque LIF devices); one table: device, neuron type, time constant, tuning knob, task, accuracy.
-10. **SNN model from time-constant literature (task 5):** experiment 1 (layer hierarchy) is done, see above. Next: experiment 2 (heterogeneous tau in a layer), 3 (trainable tau, 503.8-5000 ps), 4 (neuron count, fixed vs trainable tau). The seven time-constant papers are not in the Project yet; the design should be checked against them.
+10. **SNN model from time-constant literature (task 5):** experiment 1 (layer hierarchy) and the fixed-tau part of experiment 4 (neuron count) are done, see above. Next: experiment 2 (heterogeneous tau in a layer) and 3 (trainable per-neuron tau, 503.8-5000 ps), run at 96, 48 and 24 hidden neurons against the fixed-tau arms. The seven time-constant papers are not in the Project yet; the design should be checked against them.
 11. **Email drafts:** one to Joy (data request, item 3) and one to the professor (item 4, plus a short summary of the findings above).
 
 ### Open questions
