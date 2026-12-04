@@ -46,6 +46,9 @@ a1.plot(grid, f(grid, *P), color=BLUE, lw=2.4, label="fit: %.2f - %.2f (100 ps /
 a1.axhline(A, color=MUTED, ls=":", lw=1.2); a1.text(55, A + 0.4, "plateau A = %.2f %%" % A, color=MUTED, fontsize=10)
 for t, v in zip(taus, vals): a1.scatter([t] * len(v), v, s=14, color=BLUE, alpha=0.35, zorder=3)
 a1.scatter(taus, m, s=70, color=RED, zorder=4, edgecolor="white", lw=1.2, label="arm mean")
+HO = {t: np.array([json.load(open(x))["final_val"] for x in sorted(glob.glob(os.path.join(R, "arch__tau%d__s*" % t)))]) for t in (150, 700)}
+if all(len(v) for v in HO.values()):
+    a1.scatter(list(HO), [v.mean() for v in HO.values()], marker="D", s=110, facecolor="white", edgecolor=INK, lw=2.2, zorder=5, label="held-out arm mean (150, 700 ps)")
 a1.axvline(503.8, color=MUTED, ls="--", lw=1); a1.text(520, 79.5, "reference 503.8 ps", color=MUTED, fontsize=10)
 a1.set_ylim(74, 97.5); a1.set_ylabel("validation accuracy (%)"); a1.legend(loc="center right", frameon=False, fontsize=11)
 a1.set_title("Accuracy follows (dt/tau_m)^1.6 down from a 95.5 % plateau", loc="left", fontsize=13, fontweight="bold")

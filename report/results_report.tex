@@ -51,7 +51,8 @@ Evidence grades: \colorbox{firm}{\strut\ firm\ } established by the checks and s
 \cellcolor{firm}firm & Layer-1 firing after training is 0.88--0.93 for every threshold setting that trains (0.8/0.9, 0.88/0.99, 0.96/0.9); the network is near saturation in every arm we can train.\\
 \cellcolor{lead}lead & A knee between 503.8 and 800\,ps: $+0.39$\,pp (12 seeds, Holm $p=0.020$). It shrank on fresh seeds ($+0.30$ vs $+0.51$\,pp), so the size is uncertain.\\
 \cellcolor{lead}lead & Empirical curve $\text{acc}=A-B(\Delta t/\taum)^p$ with $p\approx1.6$ describes the arm means (87\,\% of variance); a description, not a law; poor below 100\,ps (Section~\ref{sec:fit}).\\
-\cellcolor{lead}lead & Raising only the positive threshold to 0.96 looked 0.3--0.7\,pp better with the plateau intact (3 seeds, CI includes zero).\\
+\cellcolor{lead}lead & At 800\,ps, $\theta_+=0.96$ beat 0.8 by $+0.45$\,pp in 5 of 5 seeds (exact $p=0.0625$, the minimum at $n=5$), but $\theta_+=0.88$ was lower ($-0.43$\,pp); not monotone, one $\taum$.\\
+\cellcolor{lead}lead & The power law predicted two held-out arms before they were run (150\,ps: 93.50 predicted, 93.34 observed; 700\,ps: 95.30 predicted, 95.20 observed; pass rule $\pm0.5$\,pp). Two arms, 5 seeds each.\\
 \cellcolor{lead}lead & Each layered-$\tau$ arm behaves like the uniform arm of its first layer (up vs uniform 5000: $-0.49$\,pp, uncorrected $p=0.062$).\\
 \cellcolor{lead}lead & Halving the hidden neurons (192 to 96) costs nothing detectable at either $\taum$ (-0.10, -0.15\,pp); at 2000\,ps the 96-neuron network matches the 192-neuron reference at 503.8\,ps ($+0.44$\,pp, CI includes zero). A quarter (48) costs 0.3--1.5\,pp, an eighth (24) 3.5\,pp.\\
 \cellcolor{no}not est. & That an electric-field-tunable per-neuron $\taum$ reduces the neuron count (trainable $\taum$ not yet tested); the benefit of a longer $\taum$ reverses at 48 neurons, unexplained.\\
@@ -207,7 +208,7 @@ leak factor $A-B(1-\beta)^p$ & 16.1 & 14.7 & 6.06\\
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.93\linewidth]{figures/fig7_empirical_fit.png}
-\caption{Fit of Eq.~\eqref{eq:fit}. Top: individual seeds (light dots), arm means (red), fitted curve and 95\,\% bootstrap band. Bottom: residuals (observed minus model); red bars exceed 0.5\,pp.}
+\caption{Fit of Eq.~\eqref{eq:fit}. Top: individual seeds (light dots), arm means (red), fitted curve and 95\,\% bootstrap band; diamonds are the held-out arms (150 and 700\,ps, not used in the fit). Bottom: residuals (observed minus model); red bars exceed 0.5\,pp.}
 \end{figure}
 
 \begin{table}[H]\centering\small
@@ -244,8 +245,15 @@ At the 503.8\,ps reference the model gives a penalty of 0.29\,pp [0.19, 0.43], w
 \item \textbf{Range.} The form is a description over 100\,ps to 5\,ns. The 50\,ps arm sits 2.4\,pp \emph{below} the curve (that arm is unstable, with seeds from 75 to 89\,\%, and may be undertrained at 10 epochs) and the 100\,ps arm 0.8\,pp \emph{above} it. The shape at short $\taum$ is not captured and the curve must not be extrapolated below 100\,ps.
 \item \textbf{Exponent.} $p\approx1.6$ lies between linear and quadratic in the leak rate; its interval [1.30, 1.86] excludes 1 clearly and 2 only narrowly. It should not be read as a mechanism. The leak-factor form, which is the exact discrete-time decay factor, fits worse, so the dependence is not simply through $\beta$.
 \item \textbf{Fixed conditions.} The values of $A$, $B$ and $p$ belong to this network, thresholds (0.8/0.9), learning rate, 10 epochs, $T=25$ and static MNIST. The thresholds change the accuracy level (Section~\ref{sec:sat}: a higher positive threshold gave about 0.3--0.7\,pp more at every $\taum$), so $A$ is not a property of the neuron.
-\item \textbf{Status.} Exploratory. The form was chosen after seeing the data from three candidates, so a confirmatory run must \emph{predict} the arms it was not fitted to (for example $\taum=150$ and $700$\,ps) before the relation is claimed.
+\item \textbf{Status.} Exploratory. The form was chosen after seeing the data from three candidates, so it was tested on arms it was not fitted to (next paragraph). It remains a description, not a law.
 \end{itemize}
+
+\textbf{Held-out test (passed).} The predictions were written to \texttt{results/prediction\_heldout.txt} and committed to git before the runs (commit \texttt{1bf88dd}), with the rule that both 5-seed means must lie within $\pm0.5$\,pp. Results (final-epoch validation, seeds 0--4):
+\begin{center}\small\begin{tabular}{rcccc}
+\toprule $\taum$ (ps) & predicted & observed [95\,\% CI] & miss (pp) & result\\ \midrule
+150 & 93.50 & 93.34 [91.85, 94.84] & $-0.16$ & pass\\
+700 & 95.30 & 95.20 [94.96, 95.44] & $-0.10$ & pass\\ \bottomrule\end{tabular}\end{center}
+The 150\,ps arm is noisy (sd 1.2\,pp, seeds 91.4--94.6), so its agreement is partly luck of the wide interval; the 700\,ps arm is tight and agrees closely. Both points are marked in the empirical-relation figure (Section~\ref{sec:fit}). Two arms cannot establish the form, and the earlier misfit at 50 and 100\,ps stands.
 
 \textbf{Link to anisotropy (not established).} If the anisotropy raises $\taum$ above the damping-limited value as $\tau_\text{leak}\propto 1/\bigl(\alpha(1-K_{u1}/K_c)\bigr)$, then Eq.~\eqref{eq:fit} predicts accuracy rising steeply and then saturating with anisotropy, the same shape the professor asked about. Whether Joy's measured curve has this shape cannot be said until her data is obtained (Section~\ref{sec:left}).
 
@@ -318,6 +326,7 @@ p0.96 (0.96/0.9) & 503.8 & 95.59 & 0.19 & 0.895 & 95.76, 95.38, 95.64\\
 \end{table}
 \begin{itemize}
 \item \textbf{Saturation is not a threshold artefact.} Even with thresholds up to 0.96/0.99, layer-1 firing after training stays 0.88--0.89: training drives the network to near-saturation.
+\item \textbf{Threshold sweep at 800\,ps (5 seeds, $\theta_-=0.9$).} Accuracy was 95.53 at $\theta_+=0.80$, 95.10 at 0.88 (sd 0.48) and 95.98 at 0.96. Paired: 0.96 minus 0.80 $=+0.45$ [$-0.05$, $+0.96$], 5/5 seeds above, exact $p=0.0625$; 0.88 minus 0.80 $=-0.43$ [$-0.97$, $+0.10$], 1/5; 0.96 minus 0.88 $=+0.89$ [$+0.13$, $+1.65$], 5/5. Layer-1 firing 0.93, 0.92, 0.89. Non-monotone and at one $\taum$ only, so a lead; whether to add 0.96 as a second arm is a question for the advisor.
 \item \textbf{p0.96 keeps the plateau.} 800 vs 503.8\,ps is $+0.52$\,pp and 2000 vs 503.8\,ps $+0.48$\,pp, matching the baseline ($+0.58$, $+0.80$); CIs include zero with 3 seeds. Accuracy was 0.3--0.7\,pp \emph{higher} than the baseline in 8 of 9 matched pairs (96.1\,\% at 800\,ps). A lead: if 0.8 is not the best threshold, the thresholds frozen for confirmatory runs should change.
 \item \textbf{k1.1 is unstable.} Three of nine runs collapsed or dipped (85.5 and 81.4\,\% at 2000\,ps). With $\theta_-=0.99$ just under the 0.999 clamp, negative spikes are barely reachable; this reads as training instability near the cap, not a $\taum$ effect.
 \end{itemize}
@@ -421,7 +430,7 @@ The professor's question is whether a reconfigurable neuron can reduce the numbe
 \label{sec:left}
 \begin{enumerate}
 \item \textbf{Model study (task 5), remaining experiments:} heterogeneous $\taum$ within a layer; trainable per-neuron $\taum$ limited to 503.8--5000\,ps (the range an electric field could set through the anisotropy), run at 96, 48 and 24 hidden neurons against the fixed-$\taum$ arms of Section~\ref{sec:count}, which is what answers whether a tunable neuron can do the same job with fewer neurons. A temporal-input version of MNIST would test whether time constants matter more when information is in time.
-\item \textbf{Threshold sensitivity:} 5 seeds at $\theta_+=0.8,\,0.88,\,0.96$ on 800\,ps, to decide the thresholds to freeze.
+\item \textbf{Thresholds to freeze:} decide between 0.8/0.9 alone and adding 0.96 as a second arm (Section~\ref{sec:sat}); then pre-register the next held-out predictions (for example 250 and 1500\,ps).
 \item \textbf{Stricter G0 replication:} unmodified upstream script, seed 42, 60k training images, test accuracy every epoch.
 \item \textbf{Joy's data (task 2):} accuracy-versus-anisotropy values and which device parameters she varied; then map each $\taum$ arm to an anisotropy value and check the shape.
 \item \textbf{Professor's task 3:} the unfinished sentence about dynamics changing ``for the same device and the\ldots''.
